@@ -4,24 +4,94 @@ on:
   push:
     tags:
       - 'v*'   # Trigger op tags zoals v1.0.0, v2.3.1 etc.
+  # Weekly security rebuild: only builds when the current image has pending
+  # Alpine package upgrades. Sunday, so Monday's update-versions run bumps the charts.
+  schedule:
+    - cron: '0 4 * * 0'
+  # Manual run: force=true rebuilds even without pending upgrades.
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Rebuild even if no Alpine upgrades are pending
+        type: boolean
+        default: false
+
+permissions:
+  contents: write   # push the release tag + create the GitHub release
 
 env:
   # Use docker.io for Docker Hub if empty
   REGISTRY: quay.io
+  # repository_owner, not actor: on schedule the actor is whoever last edited the cron
+  OWNER: ${{ github.repository_owner }}
 
 jobs:
   build:
     name: Build Release
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      build: ${{ steps.version.outputs.build }}
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Tag push: build that tag. Schedule/dispatch: check the newest published
+      # image for pending apk upgrades; if any (or force), tag the next patch version.
+      - name: Determine version
+        id: version
+        env:
+          FORCE: ${{ inputs.force }}
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            echo "tag=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # Current = the chart's appVersion (what is deployed). Not the newest git
+          # tag: old v2.0.x tags (Jan 2026) sort above the v1.31.x line.
+          current=$(grep '^appVersion:' charts/hesselinkme-nginx/Chart.yaml | sed 's/appVersion: *//;s/"//g;s/ *#.*//')
+          image="$REGISTRY/$OWNER/hesselinkme-nginx:$current"
+
+          pending=0
+          if docker manifest inspect "$image" >/dev/null 2>&1; then
+            pending=$(docker run --rm --user root --entrypoint sh "$image" -c \
+              'apk update -q >/dev/null 2>&1 && apk upgrade --simulate 2>/dev/null | grep -c "Upgrading"' || true)
+          else
+            echo "Image $image not found, building anyway."
+            FORCE=true
+          fi
+          echo "Current: $current, pending apk upgrades: ${pending:-0}"
+
+          if [ "${pending:-0}" -eq 0 ] && [ "$FORCE" != "true" ]; then
+            echo "No pending upgrades, skipping build."
+            echo "build=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # next free patch version (a tag may exist from a failed build, e.g. v1.31.12)
+          ver=${current#v}
+          patch=$(( ${ver##*.} + 1 ))
+          while git rev-parse -q --verify "refs/tags/v${ver%.*}.$patch" >/dev/null; do patch=$(( patch + 1 )); done
+          next="v${ver%.*}.$patch"
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag -a "$next" -m "Release version ${next#v} (weekly security rebuild)"
+          # pushed with GITHUB_TOKEN, so it does not start this workflow a second time
+          git push origin "$next"
+          echo "tag=$next" >> "$GITHUB_OUTPUT"
+          echo "build=true" >> "$GITHUB_OUTPUT"
 
       -
         name: Set up QEMU
+        if: steps.version.outputs.build == 'true'
         uses: docker/setup-qemu-action@v1
       -
+        if: steps.version.outputs.build == 'true'
         uses: docker/setup-buildx-action@v1
         id: buildx
         with:
@@ -30,7 +100,7 @@ jobs:
         # Login against a Docker registry except on PR
         # https://github.com/docker/login-action
       - name: Log into registry ${{ env.REGISTRY }}
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && steps.version.outputs.build == 'true'
         uses: docker/login-action@28218f9b04b4f3f62068d7b6ce6ca5b26e35336c
         with:
           registry: ${{ env.REGISTRY }}
@@ -38,16 +108,21 @@ jobs:
           password: ${{ secrets.QUAY_PASSWORD }}
       -
         name: Build
+        if: steps.version.outputs.build == 'true'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
         run: |
-          docker build --platform linux/amd64,linux/arm64 -t ${{ env.REGISTRY }}/${{ github.actor }}/anna-nginx:${{ github.ref_name }}  --push ./anna-nginx
-          docker build --platform linux/amd64,linux/arm64 -t ${{ env.REGISTRY }}/${{ github.actor }}/hesselinkme-nginx:${{ github.ref_name }}  --push ./hesselinkme-nginx
+          docker build --pull --platform linux/amd64,linux/arm64 -t $REGISTRY/$OWNER/anna-nginx:$TAG  --push ./anna-nginx
+          docker build --pull --platform linux/amd64,linux/arm64 -t $REGISTRY/$OWNER/hesselinkme-nginx:$TAG  --push ./hesselinkme-nginx
 
       - name: Create artifact (example)
+        if: steps.version.outputs.build == 'true'
         run: |
           mkdir output
-          echo "build completed for $GITHUB_REF_NAME" > output/info.txt
+          echo "build completed for ${{ steps.version.outputs.tag }}" > output/info.txt
 
       - name: Upload artifact
+        if: steps.version.outputs.build == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: build-output
@@ -56,6 +131,7 @@ jobs:
   release:
       name: Create GitHub Release
       needs: build
+      if: needs.build.outputs.build == 'true'
       runs-on: ubuntu-latest
 
       steps:
@@ -68,11 +144,12 @@ jobs:
         - name: Create GitHub Release
           uses: softprops/action-gh-release@v2
           with:
-            tag_name: ${{ github.ref_name }}
-            name: Release ${{ github.ref_name }}
+            tag_name: ${{ needs.build.outputs.tag }}
+            name: Release ${{ needs.build.outputs.tag }}
             body: |
               🚀 **Automatische release gebouwd met GitHub Actions**
               - Commit: ${{ github.sha }}
-              - Tag: ${{ github.ref_name }}
+              - Tag: ${{ needs.build.outputs.tag }}
+              - Trigger: ${{ github.event_name }}
             files: |
               release/**
