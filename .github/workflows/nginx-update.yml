@@ -1,0 +1,156 @@
+name: Rebuild on nginx update
+
+# Docker Hub cannot trigger a workflow here, so poll daily. When
+# nginx:mainline-alpine-otel is no longer the base of the images the charts
+# point to: rebuild all images, bump the charts and publish the Helm repo.
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Rebuild and publish even if nginx has no update
+        type: boolean
+        default: false
+
+permissions:
+  contents: write   # push chart bump + tag, create releases, update gh-pages
+
+concurrency:
+  group: nginx-update
+  cancel-in-progress: false
+
+env:
+  BASE_IMAGE: nginx:mainline-alpine-otel
+  REGISTRY: quay.io
+  OWNER: ${{ github.repository_owner }}
+  # image directory = image name = chart name
+  IMAGES: anna-nginx hesselinkme-nginx
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Check for nginx update
+        id: check
+        env:
+          FORCE: ${{ inputs.force }}
+        run: |
+          set -euo pipefail
+          config() { docker buildx imagetools inspect "$1" --format '{{json .Image}}'; }
+
+          base=$(config "$BASE_IMAGE")
+          nginx=$(jq -r '."linux/amd64".config.Env[] | select(startswith("NGINX_VERSION=")) | sub("NGINX_VERSION="; "")' <<<"$base")
+          current=$(sed -n 's/^appVersion: *"\{0,1\}\([^" #]*\).*/\1/p' charts/anna-nginx/Chart.yaml)
+          build=false
+          if [ "$FORCE" = "true" ]; then build=true; fi
+
+          for name in $IMAGES; do
+            # An image is current when its layers start with all layers of the base image.
+            published=$(config "$REGISTRY/$OWNER/$name:$current")
+            # Assigned first, so an inspect or jq error fails the job instead of rebuilding.
+            same=$(jq -s '. as [$b, $p] | all("linux/amd64", "linux/arm64";
+              $b[.].rootfs.diff_ids as $l | ($l | length) > 0 and $p[.].rootfs.diff_ids[:($l | length)] == $l)' <<<"$base$published")
+            if [ "$same" = "true" ]; then
+              echo "$name:$current is based on the current nginx ($nginx)"
+            else
+              echo "$name:$current is based on an older nginx image"
+              build=true
+            fi
+            # Chart was bumped, but publishing it failed in an earlier run.
+            if ! git rev-parse -q --verify "refs/tags/$name-${current#v}" >/dev/null; then
+              echo "Chart $name-${current#v} was never published"
+              build=true
+            fi
+          done
+
+          # Next free patch version; tags without a chart exist from other builds.
+          ver=${current#v}
+          patch=$(( ${ver##*.} + 1 ))
+          while git rev-parse -q --verify "refs/tags/v${ver%.*}.$patch" >/dev/null; do patch=$(( patch + 1 )); done
+
+          {
+            echo "build=$build"
+            echo "nginx=$nginx"
+            echo "version=${ver%.*}.$patch"
+          } | tee -a "$GITHUB_OUTPUT"
+
+      - name: Set up QEMU
+        if: steps.check.outputs.build == 'true'
+        uses: docker/setup-qemu-action@v4
+
+      - name: Set up Buildx
+        if: steps.check.outputs.build == 'true'
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to Quay
+        if: steps.check.outputs.build == 'true'
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ secrets.QUAY_USERNAME }}
+          password: ${{ secrets.QUAY_PASSWORD }}
+
+      - name: Build and push images
+        if: steps.check.outputs.build == 'true'
+        env:
+          VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          for name in $IMAGES; do
+            docker buildx build --pull --push --platform linux/amd64,linux/arm64 \
+              -t "$REGISTRY/$OWNER/$name:v$VERSION" "./$name"
+          done
+
+      - name: Set up Helm
+        if: steps.check.outputs.build == 'true'
+        uses: azure/setup-helm@v5
+
+      # Only after all images are pushed, so a chart never points to a missing image.
+      - name: Bump charts
+        if: steps.check.outputs.build == 'true'
+        env:
+          VERSION: ${{ steps.check.outputs.version }}
+          NGINX: ${{ steps.check.outputs.nginx }}
+        run: |
+          for name in $IMAGES; do
+            sed -i -E "s/^version:.*/version: $VERSION/; s/^appVersion:.*/appVersion: \"v$VERSION\"/" "charts/$name/Chart.yaml"
+            sed -i -E "/^!\[Version:/ { s/(Version: v?)[0-9.]+/\1$VERSION/g; s/(Version-v?)[0-9.]+/\1$VERSION/g }" "charts/$name/README.md"
+            sed -i -E "/^- \*\*$name\*\*/ s/\(v?[0-9.]+\)/($VERSION)/" README.md
+            helm lint "charts/$name"
+          done
+
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md charts
+          git commit -m "charts: $VERSION (rebuild on nginx $NGINX)"
+          git tag -a "v$VERSION" -m "Release version $VERSION (nginx $NGINX)"
+          git push --atomic origin HEAD:main "v$VERSION"
+
+      # Runs here because a push with GITHUB_TOKEN does not start chart-release.yml.
+      - name: Publish Helm repo
+        if: steps.check.outputs.build == 'true'
+        uses: helm/chart-releaser-action@v1.9.0
+        with:
+          charts: |
+            charts/anna-nginx
+            charts/hesselinkme-nginx
+          skip_existing: true
+        env:
+          CR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create GitHub release
+        if: steps.check.outputs.build == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.check.outputs.version }}
+          NGINX: ${{ steps.check.outputs.nginx }}
+        run: |
+          gh release create "v$VERSION" --verify-tag --latest \
+            --title "Release v$VERSION" \
+            --notes "Images and Helm charts rebuilt on nginx $NGINX ($BASE_IMAGE)."
