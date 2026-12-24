@@ -2,6 +2,22 @@ apiVersion: v1
 entries:
   anna-nginx:
   - apiVersion: v2
+    appVersion: v1.31.17
+    created: "2026-12-24T20:12:19.262352997Z"
+    description: Anna Nginx Helm chart
+    digest: a50e6e9d71404b77f7dc60771032d2424d645be432afcc02ac9466f7355e8e95
+    home: https://github.com/shesselink81/static-sites
+    icon: https://raw.githubusercontent.com/docker-library/docs/01c12653951b2fe592c1f93a13b4e289ada0e3a1/nginx/logo.png
+    maintainers:
+    - name: shesselink81
+    name: anna-nginx
+    sources:
+    - https://github.com/shesselink81/static-sites/tree/main/charts/anna-nginx
+    type: application
+    urls:
+    - https://github.com/shesselink81/static-sites/releases/download/anna-nginx-1.31.17/anna-nginx-1.31.17.tgz
+    version: 1.31.17
+  - apiVersion: v2
     appVersion: v1.31.13
     created: "2026-12-01T21:56:57.243133973Z"
     description: Anna Nginx Helm chart
@@ -67,6 +83,22 @@ entries:
     version: 1.31.9
   hesselinkme-nginx:
   - apiVersion: v2
+    appVersion: v1.31.17
+    created: "2026-12-24T20:12:19.526749807Z"
+    description: Hesselink.me Nginx Helm chart
+    digest: df47f20b53a7da92420ae432f74f6a7ad9db9dd11e535bd8eaac469b8897b7f3
+    home: https://github.com/shesselink81/static-sites
+    icon: https://raw.githubusercontent.com/docker-library/docs/01c12653951b2fe592c1f93a13b4e289ada0e3a1/nginx/logo.png
+    maintainers:
+    - name: shesselink81
+    name: hesselinkme-nginx
+    sources:
+    - https://github.com/shesselink81/static-sites/tree/main/charts/hesselinkme-nginx
+    type: application
+    urls:
+    - https://github.com/shesselink81/static-sites/releases/download/hesselinkme-nginx-1.31.17/hesselinkme-nginx-1.31.17.tgz
+    version: 1.31.17
+  - apiVersion: v2
     appVersion: v1.31.13
     created: "2026-12-01T21:56:57.388373201Z"
     description: Hesselink.me Nginx Helm chart
@@ -130,4 +162,4 @@ entries:
     urls:
     - https://github.com/shesselink81/static-sites/releases/download/hesselinkme-nginx-1.31.9/hesselinkme-nginx-1.31.9.tgz
     version: 1.31.9
-generated: "2026-12-01T21:56:57.388401317Z"
+generated: "2026-12-24T20:12:19.526774454Z"
