@@ -148,6 +148,10 @@ jobs:
           for name in $IMAGES; do
             sed -i -E "s/^version:.*/version: $VERSION/; s/^appVersion:.*/appVersion: \"v$VERSION\"/" "charts/$name/Chart.yaml"
             sed -i -E "/^!\[Version:/ { s/(Version: v?)[0-9.]+/\1$VERSION/g; s/(Version-v?)[0-9.]+/\1$VERSION/g }" "charts/$name/README.md"
+            sed -i -E "s/^(  nginxVersion: )\"[^\"]*\"/\1\"$NGINX\"/" "charts/$name/Chart.yaml"
+            sed -i -E "s/^(Nginx version: ).*/\1$NGINX/" "charts/$name/README.md"
+            grep -qF "nginxVersion: \"$NGINX\"" "charts/$name/Chart.yaml"
+            grep -qxF "Nginx version: $NGINX" "charts/$name/README.md"
             sed -i -E "/^- \*\*$name\*\*/ s/\(v?[0-9.]+\)/($VERSION)/" README.md
             helm lint "charts/$name"
           done
