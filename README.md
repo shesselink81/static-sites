@@ -22,7 +22,7 @@ Both containers:
 The repository includes a Docker Buildx GitHub Actions workflow:
 - Builds Docker images automatically
 - Supports multi-architecture builds (e.g. amd64, arm64)
-- Will push the docker images to Quay.io: <https://quay.io/organization/shesselink81>
+- Will push the docker images to the GitHub Container Registry: <https://github.com/shesselink81?tab=packages&repo_name=static-sites>
 
 ### Tagging
 The create_tag.ps1 script can be used on Windows to create and push Git tags, typically used to trigger image builds.

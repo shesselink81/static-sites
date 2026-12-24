@@ -1,5 +1,5 @@
 image:
-  repository: quay.io/shesselink81/anna-nginx
+  repository: ghcr.io/shesselink81/anna-nginx
   tag: ""  # defaults to Chart.appVersion
   pullPolicy: IfNotPresent
 

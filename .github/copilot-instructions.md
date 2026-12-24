@@ -27,7 +27,7 @@ This repository contains Docker configurations for static websites served via ng
 - **Local Testing**: Uncomment `build: .` in compose.yml, run `docker compose up` from service directory
 - **Image Building**: Use GitHub Actions workflow triggered on tag push (e.g., `v2.0.5`)
 - **Tagging**: Run `.\create_tag.ps1` to create and push version tags
-- **Registry**: Images pushed to `quay.io/{username}/{service}-nginx:{tag}`
+- **Registry**: Images pushed to `ghcr.io/{username}/{service}-nginx:{tag}`
 
 ## Multi-Platform Support
 Builds target `linux/amd64`, `linux/arm/v7`, `linux/arm64` using Docker Buildx.

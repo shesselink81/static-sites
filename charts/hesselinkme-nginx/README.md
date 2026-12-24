@@ -31,7 +31,7 @@ The following table lists the configurable parameters of the Hesselink.me Nginx 
 
 | Parameter | Description | Default |
 |-----------|-------------|---------|
-| `image.repository` | The image repository | `quay.io/shesselink81/hesselinkme-nginx` |
+| `image.repository` | The image repository | `ghcr.io/shesselink81/hesselinkme-nginx` |
 | `image.tag` | The image tag | `""` |
 | `image.pullPolicy` | Image pull policy | `IfNotPresent` |
 | `replicaCount` | Number of replicas | `1` |

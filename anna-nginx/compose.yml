@@ -1,6 +1,6 @@
   services:
    nginx:
-    image: quay.io/shesselink81/anna-nginx
+    image: ghcr.io/shesselink81/anna-nginx
     build: .
     restart: always
     ports:

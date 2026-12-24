@@ -1,6 +1,6 @@
   services:
    nginx:
-    image: quay.io/shesselink81/hesselinkme-nginx
+    image: ghcr.io/shesselink81/hesselinkme-nginx
     build: .
     restart: always
     ports:

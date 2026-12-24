@@ -18,10 +18,10 @@ on:
 
 permissions:
   contents: write   # push the release tag + create the GitHub release
+  packages: write   # push images to ghcr.io
 
 env:
-  # Use docker.io for Docker Hub if empty
-  REGISTRY: quay.io
+  REGISTRY: ghcr.io
   # repository_owner, not actor: on schedule the actor is whoever last edited the cron
   OWNER: ${{ github.repository_owner }}
 
@@ -94,8 +94,8 @@ jobs:
         uses: docker/login-action@28218f9b04b4f3f62068d7b6ce6ca5b26e35336c
         with:
           registry: ${{ env.REGISTRY }}
-          username: ${{ secrets.QUAY_USERNAME }}
-          password: ${{ secrets.QUAY_PASSWORD }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
       -
         name: Build
         env:

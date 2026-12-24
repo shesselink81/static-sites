@@ -1,5 +1,5 @@
 image:
-  repository: quay.io/shesselink81/hesselinkme-nginx
+  repository: ghcr.io/shesselink81/hesselinkme-nginx
   tag: ""  # defaults to Chart.appVersion
   pullPolicy: IfNotPresent
 

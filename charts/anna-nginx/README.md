@@ -31,7 +31,7 @@ The following table lists the configurable parameters of the Anna Nginx chart an
 
 | Parameter | Description | Default |
 |-----------|-------------|---------|
-| `image.repository` | The image repository | `quay.io/shesselink81/anna-nginx` |
+| `image.repository` | The image repository | `ghcr.io/shesselink81/anna-nginx` |
 | `image.tag` | The image tag | `""` |
 | `image.pullPolicy` | Image pull policy | `IfNotPresent` |
 | `replicaCount` | Number of replicas | `1` |
