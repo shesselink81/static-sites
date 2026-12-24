@@ -1,6 +1,24 @@
 apiVersion: v1
 entries:
   anna-nginx:
+  - annotations:
+      nginxVersion: 1.31.11
+    apiVersion: v2
+    appVersion: v1.31.20
+    created: "2026-12-24T20:43:31.503783703Z"
+    description: Anna Nginx Helm chart
+    digest: 577cdca419a2ff644d12f3185b438b8808b23e00d8bd0e4853ac22db842f12ab
+    home: https://github.com/shesselink81/static-sites
+    icon: https://raw.githubusercontent.com/docker-library/docs/01c12653951b2fe592c1f93a13b4e289ada0e3a1/nginx/logo.png
+    maintainers:
+    - name: shesselink81
+    name: anna-nginx
+    sources:
+    - https://github.com/shesselink81/static-sites/tree/main/charts/anna-nginx
+    type: application
+    urls:
+    - https://github.com/shesselink81/static-sites/releases/download/anna-nginx-1.31.20/anna-nginx-1.31.20.tgz
+    version: 1.31.20
   - apiVersion: v2
     appVersion: v1.31.19
     created: "2026-12-24T20:37:38.01543884Z"
@@ -114,6 +132,24 @@ entries:
     - https://github.com/shesselink81/static-sites/releases/download/anna-nginx-1.31.9/anna-nginx-1.31.9.tgz
     version: 1.31.9
   hesselinkme-nginx:
+  - annotations:
+      nginxVersion: 1.31.11
+    apiVersion: v2
+    appVersion: v1.31.20
+    created: "2026-12-24T20:43:31.691732623Z"
+    description: Hesselink.me Nginx Helm chart
+    digest: 3a11dabaae09b00567a0a44f826fdb65fe8ab4c16d0fac8fd5a5a24c3d746ffc
+    home: https://github.com/shesselink81/static-sites
+    icon: https://raw.githubusercontent.com/docker-library/docs/01c12653951b2fe592c1f93a13b4e289ada0e3a1/nginx/logo.png
+    maintainers:
+    - name: shesselink81
+    name: hesselinkme-nginx
+    sources:
+    - https://github.com/shesselink81/static-sites/tree/main/charts/hesselinkme-nginx
+    type: application
+    urls:
+    - https://github.com/shesselink81/static-sites/releases/download/hesselinkme-nginx-1.31.20/hesselinkme-nginx-1.31.20.tgz
+    version: 1.31.20
   - apiVersion: v2
     appVersion: v1.31.19
     created: "2026-12-24T20:37:38.202051405Z"
@@ -226,4 +262,4 @@ entries:
     urls:
     - https://github.com/shesselink81/static-sites/releases/download/hesselinkme-nginx-1.31.9/hesselinkme-nginx-1.31.9.tgz
     version: 1.31.9
-generated: "2026-12-24T20:37:38.202105996Z"
+generated: "2026-12-24T20:43:31.691798132Z"
