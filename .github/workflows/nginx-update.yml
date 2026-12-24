@@ -12,6 +12,12 @@ on:
         description: Rebuild and publish even if nginx has no update
         type: boolean
         default: false
+  # Used by docker-buildx.yml for the weekly Alpine security rebuild.
+  workflow_call:
+    inputs:
+      force:
+        type: boolean
+        default: false
 
 permissions:
   contents: write   # push chart bump + tag, create releases, update gh-pages
@@ -52,6 +58,8 @@ jobs:
           if [ "$FORCE" = "true" ]; then build=true; fi
 
           for name in $IMAGES; do
+            # Already decided: skip the lookups, so force also works when an image is missing.
+            if [ "$build" = "true" ]; then break; fi
             # An image is current when its layers start with all layers of the base image.
             published=$(config "$REGISTRY/$OWNER/$name:$current")
             # Assigned first, so an inspect or jq error fails the job instead of rebuilding.
