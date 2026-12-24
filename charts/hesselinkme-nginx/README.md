@@ -16,7 +16,7 @@ Hesselink.me Nginx Helm chart
 To install the chart with the release name `hesselinkme-nginx`:
 
 ```bash
-helm install hesselinkme-nginx ./charts/hesselinkme-nginx
+helm install hesselinkme-nginx oci://ghcr.io/shesselink81/charts/hesselinkme-nginx
 ```
 
 ## Uninstalling the Chart

@@ -16,7 +16,7 @@ Anna Nginx Helm chart
 To install the chart with the release name `anna-nginx`:
 
 ```bash
-helm install anna-nginx ./charts/anna-nginx
+helm install anna-nginx oci://ghcr.io/shesselink81/charts/anna-nginx
 ```
 
 ## Uninstalling the Chart

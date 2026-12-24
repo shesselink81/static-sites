@@ -135,7 +135,6 @@ jobs:
           exit $failed
 
       - name: Set up Helm
-        if: steps.check.outputs.build == 'true'
         uses: azure/setup-helm@v5
 
       # Only after all images are pushed, so a chart never points to a missing image.
@@ -185,3 +184,29 @@ jobs:
           gh release create "v$VERSION" --verify-tag --latest \
             --title "Release v$VERSION" \
             --notes "Images and Helm charts rebuilt on nginx $NGINX ($BASE_IMAGE)."
+
+      # Always runs: also publishes a chart version that an earlier run failed to push.
+      - name: Publish charts to GitHub Container Registry
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          repo="oci://$REGISTRY/$OWNER/charts"
+          empty=$(mktemp -d)
+          # Without credentials, like Flux: also proves that the chart is public.
+          available() { DOCKER_CONFIG=$empty HELM_REGISTRY_CONFIG=$empty/none.json helm show chart "$repo/$1" --version "$2" >/dev/null; }
+
+          helm registry login "$REGISTRY" -u "$GITHUB_ACTOR" --password-stdin <<<"$GH_TOKEN"
+          for name in $IMAGES; do
+            version=$(sed -n 's/^version: *//p' "charts/$name/Chart.yaml")
+            if available "$name" "$version" 2>/dev/null; then
+              echo "Chart $name $version is already published"
+              continue
+            fi
+            helm package "charts/$name" -d "$RUNNER_TEMP/charts"
+            helm push "$RUNNER_TEMP/charts/$name-$version.tgz" "$repo"
+            if ! available "$name" "$version"; then
+              echo "::error::Chart $name $version cannot be pulled anonymously. Make it public: https://github.com/users/$OWNER/packages/container/charts%2F$name/settings"
+              exit 1
+            fi
+            echo "Chart $name $version is published and public"
+          done

@@ -52,6 +52,13 @@ helm install static-anna static-nginx/anna-nginx
 helm install static-hesselinkme static-nginx/hesselinkme-nginx
 ```
 
+The charts are also published to the GitHub Container Registry:
+
+```bash
+helm install static-anna oci://ghcr.io/shesselink81/charts/anna-nginx
+helm install static-hesselinkme oci://ghcr.io/shesselink81/charts/hesselinkme-nginx
+```
+
 ### Configuration
 
 Each chart supports customizable parameters. Install with custom values:
